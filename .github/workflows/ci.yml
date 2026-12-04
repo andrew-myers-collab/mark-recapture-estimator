@@ -1,0 +1,34 @@
+name: ci
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        python: ["3.12", "3.14"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Install
+        run: python --version
+      - name: Tests
+        run: python -m unittest discover -s tests -t .
+      - name: Demo
+        run: python -m mark_recapture petersen --counts samples/petersen.csv && python -m mark_recapture schnabel --counts samples/schnabel.csv
+      - name: Check clean history exits 0
+        run: python -m mark_recapture check --history samples/history.csv
+      - name: Check defect exits 1
+        shell: bash
+        run: |
+          set +e
+          python -m mark_recapture check --counts samples/defects/r_gt_c.csv
+          test $? -eq 1
